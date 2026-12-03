@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=agent2vla 콘솔
+Comment=SO-101 로봇 팔 카메라 보기, 실행, 강제 정지
+Exec=/path/to/AI-JBNU-Project/console/launch.sh
+Icon=camera-video
+Terminal=false
+Categories=Science;Utility;
