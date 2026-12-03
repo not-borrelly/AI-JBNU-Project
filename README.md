@@ -7,6 +7,7 @@ SO-101 팔로 큐브를 지시한 칸에 옮기는 SmolVLA 학습 코드. 학습
 - `robot/` 수집, 보정, 모델 실행
 - `claude/` Claude가 팔을 직접 움직일 때 쓰는 스크립트와 녹화기
 - `train/` SmolVLA 학습
+- `console/` 내 PC에서 띄우는 제어, 녹화 화면
 
 ## Claude가 팔을 움직이는 방법
 
@@ -63,6 +64,22 @@ cmd '{"op": "fold"}'
 ```
 
 `rec.py`에는 `rcmd`로 보낸다. 명령 목록은 `rec.py`, 설정은 `ctl.sh` 맨 위 주석에 있다.
+
+## 콘솔 앱
+
+`console/app.py`는 내 PC에서 띄우는 웹 화면이다. 로봇 컴퓨터에 SSH 연결을 하나 잡아 두고 웹캠과 로봇 카메라 두 대를 보여 주면서, 모델 실행, 연속 시험, 수집, 정지 버튼을 한곳에 모아 놨다. 강제 정지(Esc)는 팔을 그 자리에 세우고, "정지하고 접기"는 HOME으로 돌아가 접는다. 실행 중에 앱이나 네트워크가 끊기면 로봇 쪽에서 알아서 멈춘다.
+
+녹화 패널은 `claude/rec.py`를 켜고 버튼이나 키보드로 팔을 움직이면서 에피소드를 녹화한다. W/S 앞뒤, A/D 좌우, R/F 위아래, Q/E 손목 회전, G/H 집게, Space는 멈춤이다. 녹화 시작, 저장, 버리기도 여기서 한다.
+
+표준 라이브러리만 쓴다.
+
+```
+mkdir -p ~/.config/agent2vla
+cp console/config.example.json ~/.config/agent2vla/config.json   # host, user, code, env, policy 고치기
+console/launch.sh
+```
+
+로봇 컴퓨터에도 이 저장소가 `code` 경로에 있어야 한다. 웹캠을 쓰려면 `webcam`에 장치 경로(`/dev/video0` 같은)를 적는다. SSH 키 대신 비밀번호로 들어가야 하면 `console/askpass.example.sh`를 본다.
 
 ## 주의
 

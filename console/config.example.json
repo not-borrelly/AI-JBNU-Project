@@ -1,0 +1,10 @@
+{
+  "host": "robot-pc.local",
+  "user": "robot",
+  "code": "$HOME/AI-JBNU-Project",
+  "work": "$HOME/lerobot-work",
+  "env": "source $HOME/lerobot/.venv/bin/activate",
+  "policy": "",
+  "webcam": "",
+  "port": 8765
+}
