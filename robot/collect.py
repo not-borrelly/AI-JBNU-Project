@@ -1,7 +1,7 @@
 import json, os, random, signal, subprocess, sys, threading, time
 from pathlib import Path
 import cv2, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
 from config import HERE, WORK, FOLLOWER_PORT, FOLLOWER_ID, robot_cams, open_camera, setup_file, robot_lock
 from kin import Arm
 from cube import find_cube

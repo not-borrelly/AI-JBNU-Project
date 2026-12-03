@@ -1,7 +1,7 @@
 """Command server for direct control: Claude writes ctl/cmd.json (pose, joint, snap, fold), this moves the arm or saves camera images and reports in ctl/out.json."""
 import json, os, subprocess, sys, time, traceback
 import cv2, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
 from config import HERE, WORK, FOLLOWER_PORT, FOLLOWER_ID, robot_cams, open_camera, robot_lock
 from kin import Arm
 from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig

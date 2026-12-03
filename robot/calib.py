@@ -1,15 +1,15 @@
 """Fit the top-camera homography (robot XY in mm -> top image pixels) for a new table setup.
 
-usage: python calib_table.py
+usage: python robot/calib.py
 The arm is limp the whole time; hold it with your hand. You will:
   1. swing the arm out of the top camera view (the four paper markers must be visible),
   2. touch the centre of each marker with the gripper tip,
   3. fold the arm back by hand.
-Writes WORK/homography.json, which collect.py, calib_wrist.py, trials.py and claude/helper.py read.
+Writes WORK/homography.json, which collect.py reads.
 """
 import json, os, sys
 import cv2, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
 from config import HERE, WORK, FOLLOWER_PORT, FOLLOWER_ID, robot_cams, open_camera, robot_lock
 from kin import Arm
 from paper_pose import detect

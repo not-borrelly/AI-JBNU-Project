@@ -29,7 +29,7 @@ import argparse, json, os, re, shutil, signal, socket, struct, sys, threading, t
 from pathlib import Path
 
 HERE_REC = Path(__file__).resolve().parent
-sys.path.insert(0, os.environ.get("AGENT2VLA_CODE", str(HERE_REC.parent / "robot")))
+sys.path.insert(0, os.environ.get("AGENT2VLA_CODE", str(HERE_REC.parent / "robot" / "common")))
 import cv2, numpy as np
 from config import HERE, WORK, FOLLOWER_PORT, FOLLOWER_ID, robot_cams, open_camera, robot_lock
 from kin import Arm

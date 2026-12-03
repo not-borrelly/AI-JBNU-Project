@@ -3,8 +3,8 @@
 
 Run with launch.sh (or the desktop icon). Standard library only.
   - keeps an SSH connection to the robot computer open and reconnects by itself
-  - live webcam (robot/stream.py there) and, during a run, the two robot cameras (rollout.py --view)
-  - run the policy, repeated trials, demo collection, merge; live log
+  - live webcam (robot/stream.py there), robot camera snapshots, the last rollout's final picture
+  - run the policy, demo collection, merge; live log
   - demo recorder panel: drives claude/rec.py with buttons and the keyboard (jog) and records episodes
   - force stop (SIGKILL, arm freezes in place), soft stop (SIGINT, arm returns HOME and folds)
   - deadman: if this app or the network goes away mid-run, the robot computer stops the run by itself
@@ -20,7 +20,7 @@ CFG = json.load(open(CFG_DIR / "config.json"))
 HOST, USER = CFG["host"], CFG["user"]
 CODE = CFG.get("code", "$HOME/AI-JBNU-Project")        # this repository on the robot computer
 WORK = CFG.get("work", "$HOME/lerobot-work")           # AGENT2VLA_WORK there
-POLICY = CFG.get("policy", "")                         # checkpoint folder or Hugging Face repo id for rollout/trials
+POLICY = CFG.get("policy", "")                         # checkpoint folder for rollout
 WEBCAM, PORT = CFG.get("webcam", ""), int(CFG.get("port", 8765))   # room webcam on the robot computer ("" = none)
 TARGET = f"{USER}@{HOST}"
 APPDIR = f"{WORK}/app"
@@ -29,8 +29,8 @@ PRE = (CFG["env"] + " > /dev/null; " if CFG.get("env") else "") + f"export AGENT
 L_WEB, R_WEB, VIEW = 18090, 8090, 19877          # local webcam port, remote webcam port, robot-camera port (both sides)
 SOCK = str(Path.home() / ".ssh" / "cm-agent2vla-app")
 TOKEN = secrets.token_urlsafe(16)
-PY_PAT = r"^[^ ]*python[0-9.]* .*(robot|claude)/(rollout|trials|collect|merge_relabel|calib_table|calib_wrist|ctl|rec|rec_merge)\.py"
-ROBOT_KINDS = {"rollout", "trials", "collect", "look", "rec"}
+PY_PAT = r"^[^ ]*python[0-9.]* .*(robot|claude)/(rollout|collect|merge_relabel|calib|ctl|rec|rec_merge)\.py"
+ROBOT_KINDS = {"rollout", "collect", "rec"}
 RECDIR = f"{WORK}/recorder"
 
 SUPERVISE = r"""#!/bin/bash
@@ -79,7 +79,7 @@ INT)
   else echo "nothing running"; fi;;
 *) exit 2;;
 esac
-""".replace("__PAT__", PY_PAT.replace("|calib_table|calib_wrist|ctl", ""))
+""".replace("__PAT__", PY_PAT.replace("|calib|ctl", ""))
 
 STATUS = r"""A=__APP__
 P=$(cat $A/job.pid 2>/dev/null)
@@ -99,7 +99,7 @@ pgrep -u $USER -f 'stream.py {WEBCAM} {R_WEB}' > /dev/null || {{ mkdir -p $AGENT
 """
 
 SNAP = f"""{PRE}
-cd robot && python - > /dev/null 2>&1 <<'PY'
+cd robot/common && python - > /dev/null 2>&1 <<'PY'
 import time, cv2, numpy as np
 from config import robot_cams, open_camera, WORK
 ims = []
@@ -240,7 +240,7 @@ def recv_exact(c, n):
 
 
 def robot_view_server():
-    """rollout.py --view connects here (through the SSH reverse forward) and sends length-prefixed JPEGs."""
+    """claude/rec.py --view connects here (through the SSH reverse forward) and sends length-prefixed JPEGs."""
     srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); srv.bind(("127.0.0.1", VIEW)); srv.listen(2)
     while True:
         c, _ = srv.accept()
@@ -273,7 +273,7 @@ def job_reader(j):
         if j["kind"] in ROBOT_KINDS and j["rc"] == 0 and not j["killed"]: S["frozen"] = False
     why = "강제 종료됨" if j["killed"] else ("완료" if j["rc"] == 0 else ("연결이 끊겨 결과를 모름" if j["rc"] == -1 else f"종료 코드 {j['rc']}"))
     note(f"[{j['name']}] 끝: {why}")
-    if j["kind"] in ("rollout", "trials", "look") and not j["killed"]: fetch_result()
+    if j["kind"] == "rollout" and not j["killed"]: fetch_result()
 
 
 def job_heartbeat(j):
@@ -336,8 +336,8 @@ def api_run(q):
         if j and j["running"]: return {"ok": False, "msg": "이미 실행 중인 작업이 있습니다"}
         if rem.get("procs"): return {"ok": False, "msg": "팔을 다른 프로그램이 쓰고 있습니다: " + rem["procs"]}
         if S["snap_busy"]: return {"ok": False, "msg": "사진을 찍는 중입니다. 잠시 뒤에 다시 누르세요"}
-    if kind in ("rollout", "trials") and not POLICY: return {"ok": False, "msg": "config.json에 policy(체크포인트)를 적어 주세요"}
-    tag = time.strftime("app_%m%d_%H%M%S"); view = ["--view", f"127.0.0.1:{VIEW}"]
+    if kind == "rollout" and not POLICY: return {"ok": False, "msg": "config.json에 policy(체크포인트)를 적어 주세요"}
+    tag = time.strftime("app_%m%d_%H%M%S")
     try: n = max(1, min(200, int(q.get("n", 1))))
     except (TypeError, ValueError): return {"ok": False, "msg": "횟수는 숫자여야 합니다"}
     if kind == "rollout":
@@ -345,9 +345,7 @@ def api_run(q):
         if not TASK_RE.match(task): return {"ok": False, "msg": "지시문은 영어 문장(문자, 숫자, 쉼표, 마침표)으로 3~200자여야 합니다"}
         try: secs = max(5, min(120, float(q.get("duration", 25))))
         except (TypeError, ValueError): return {"ok": False, "msg": "시간은 숫자여야 합니다"}
-        start_job(kind, f"rollout: {task}", ["python", "-u", "robot/rollout.py", "--policy", "__POLICY__", "--task", task, "--duration", f"{secs:g}", "--tag", tag] + view, dm)
-    elif kind == "trials":
-        start_job(kind, f"trials x{n}", ["python", "-u", "robot/trials.py", "--policy", "__POLICY__", "--n", str(n), "--prefix", tag] + view, dm)
+        start_job(kind, f"rollout: {task}", ["python", "-u", "robot/rollout.py", "--policy", "__POLICY__", "--task", task, "--duration", f"{secs:g}", "--tag", tag], dm)
     elif kind == "collect":
         start_job(kind, f"collect x{n}", ["python", "-u", "robot/collect.py", "collect", str(n)], dm)
     elif kind == "merge":
@@ -356,8 +354,6 @@ def api_run(q):
         start_job(kind, "rec 녹화기", ["python", "-u", "claude/rec.py", "--view", f"127.0.0.1:{VIEW}"], dm)
     elif kind == "rec_merge":
         start_job("merge", "merge 녹화본 합치기", ["python", "-u", "claude/rec_merge.py"], False)
-    elif kind == "look":
-        start_job(kind, "look (HOME 사진 뒤 접기)", ["python", "-u", "robot/rollout.py", "--look", "__WORK__/snaps/app_look.jpg", "--tag", tag], dm)
     else:
         return {"ok": False, "msg": "모르는 명령"}
     return {"ok": True}
