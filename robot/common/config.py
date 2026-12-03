@@ -14,7 +14,7 @@ def setup_file(name):
     for p in (WORK / name, HERE / name):
         if p.exists(): return p
     raise FileNotFoundError(f"{name} not found in {WORK} or {HERE}: run the setup steps in README.md "
-                            "(calib_table.py writes homography.json)")
+                            "(robot/calib.py writes homography.json)")
 
 
 def robot_cams():

@@ -3,7 +3,7 @@ from pathlib import Path
 from collections import Counter
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
 from lerobot.datasets.dataset_tools import merge_datasets, modify_tasks
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
 from config import WORK
 C = WORK / "collect"; OUT = C / "merged" / "so101_cube_regions_v1"
 roots = sorted(glob.glob(str(C / "datasets" / "cube_*")))

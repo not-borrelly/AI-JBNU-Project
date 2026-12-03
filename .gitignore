@@ -1,12 +1,10 @@
 __pycache__/
 .DS_Store
 .venv/
-# per-machine setup and experiment output: keep them in AGENT2VLA_WORK, not in the repository
 homography.json
 wrist_cam.json
 cube_calib.json
 paper_pose.json
-wrist_tgt.json
 lerobot-work/
 outputs/
 logs/

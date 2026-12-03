@@ -60,10 +60,9 @@ hr{border:0;border-top:1px solid var(--line);margin:8px 0}
    <div class="row"><input id="task" class="grow" value="Move the cube to region 2." spellcheck="false"></div>
    <div class="row"><input id="dur" type="number" value="25" min="5" max="120"><span class="dim">초</span><span class="grow"></span><button class="pri run" id="brun">실행</button></div>
    <hr>
-   <div class="row"><button class="run" id="btrials">연속 시험</button><input id="ntr" type="number" value="5" min="1" max="100"><span class="dim">회 · 빨간 면이 위여야 함</span><span class="grow"></span><span id="score" class="dim"></span></div>
    <div class="row"><button class="run" id="bcollect">시연 수집</button><input id="nco" type="number" value="20" min="1" max="200"><span class="dim">개</span><span class="grow"></span><button class="run" id="bmerge">합치기</button></div>
    <hr>
-   <div class="row"><button class="run" id="blook">HOME에서 사진 찍고 접기</button><button id="bsnap">사진만 (팔 안 움직임)</button></div>
+   <div class="row"><button id="bsnap">로봇 카메라 사진 (팔 안 움직임)</button></div>
    <label class="dim"><input type="checkbox" id="dm" checked> 이 앱이나 네트워크가 끊기면 실행을 자동으로 정지</label>
   </div>
   <div class="panel">
@@ -89,14 +88,13 @@ hr{border:0;border-top:1px solid var(--line);margin:8px 0}
 </div>
 <script>
 const TOKEN="__TOKEN__",$=id=>document.getElementById(id);
-let st=null,seq=0,resN=0,busy=false,stopFail=false,ok=0,tot=0,down=false;
+let st=null,seq=0,resN=0,busy=false,stopFail=false,down=false;
 async function post(path,body){
   try{const r=await fetch(path,{method:'POST',headers:{'X-Token':TOKEN,'Content-Type':'application/json'},body:JSON.stringify(body||{})});return await r.json()}
   catch(e){return{ok:false,msg:'앱이 응답하지 않습니다'}}
 }
 function addLog(kind,text){
   const L=$('log'),atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-30,d=document.createElement('div');
-  if(text.startsWith('RESULT')){try{const r=JSON.parse(text.slice(7));tot++;if(r.success)ok++;$('score').textContent=`성공 ${ok}/${tot}`}catch(e){}kind='res'}
   if(text.startsWith('SUMMARY'))kind='res';
   if(/error|Traceback|STOP:|in use|DEADMAN|실패/.test(text))kind='err';
   d.className=kind;d.textContent=text;L.appendChild(d);while(L.childNodes.length>1500)L.removeChild(L.firstChild);if(atEnd)L.scrollTop=L.scrollHeight;
@@ -152,10 +150,8 @@ function setTask(){$('task').value=TPL[$('kind').value](reg);document.querySelec
 document.querySelectorAll('.reg').forEach(b=>b.onclick=()=>{reg=+b.dataset.n;setTask()});$('kind').onchange=setTask;setTask();
 const dm=()=>$('dm').checked;
 $('brun').onclick=()=>act('/api/run',{kind:'rollout',task:$('task').value,duration:$('dur').value,deadman:dm()});
-$('btrials').onclick=()=>{ok=tot=0;$('score').textContent='';act('/api/run',{kind:'trials',n:$('ntr').value,deadman:dm()})};
 $('bcollect').onclick=()=>act('/api/run',{kind:'collect',n:$('nco').value,deadman:dm()});
 $('bmerge').onclick=()=>act('/api/run',{kind:'merge'});
-$('blook').onclick=()=>act('/api/run',{kind:'look',deadman:dm()});
 $('bsnap').onclick=()=>act('/api/snap');
 $('brec').onclick=()=>post('/api/rec',{minutes:5});$('brecstop').onclick=()=>post('/api/rec',{minutes:0});
 $('bquit').onclick=async()=>{const r=await post('/api/quit');if(r.ok)window.close();else addLog('err',r.msg)};

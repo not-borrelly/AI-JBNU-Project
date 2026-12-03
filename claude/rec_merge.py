@@ -13,7 +13,7 @@ from collections import Counter
 from pathlib import Path
 
 HERE_REC = Path(__file__).resolve().parent
-sys.path.insert(0, os.environ.get("AGENT2VLA_CODE", str(HERE_REC.parent / "robot")))
+sys.path.insert(0, os.environ.get("AGENT2VLA_CODE", str(HERE_REC.parent / "robot" / "common")))
 from config import WORK
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
 from lerobot.datasets.dataset_tools import merge_datasets

@@ -1,7 +1,7 @@
 import cv2, os, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 idx = sys.argv[1]; idx = int(idx) if idx.isdigit() else idx; port = int(sys.argv[2])
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
 from config import WORK, open_camera
 D = str(WORK / "webcam"); os.makedirs(D, exist_ok=True); FLAG = D + "/REC"
 cap = open_camera(idx, 1920, 1080)
